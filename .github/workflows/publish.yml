@@ -31,7 +31,7 @@ jobs:
           for f in src/news/*; do b=$(basename "$f"); [ -f "_site/$b" ] || cp "$f" "_site/$b"; done
           [ -f src/404.html ] && cp src/404.html _site/404.html
           touch _site/.nojekyll
-          echo news.weminai.com > _site/CNAME
+          echo aiecon.co.kr > _site/CNAME
           # 2026-11-22 소장님 승인: 정식 등록(인천 아02034, 등록일 2026-10-26) 바닥글 일괄 갈음
           grep -rl '임시00155(인천광역시)' _site --include='*.html' | xargs -r sed -i -e 's/임시00155(인천광역시)/인천 아02034/g' -e 's/등록일 2026년 11월 10일/등록일 2026년 10월 26일/g'
           # 2026-11-30 소장님 승인: 검색 노출 — 뉴스 기사 쪽 대표 주소(canonical·og:url)를 news.weminai.com 으로, NewsArticle 구조 정보
@@ -43,7 +43,7 @@ jobs:
           for f in glob.glob('_site/media/*.html'):
               i=os.path.basename(f)[:-5]
               if i not in M: continue
-              p=M[i]; u='https://news.weminai.com/media/'+i+'.html'
+              p=M[i]; u='https://aiecon.co.kr/media/'+i+'.html'
               h=open(f,encoding='utf-8').read(); o=h
               h=re.sub(r'<link[^>]*rel="canonical"[^>]*>','<link rel="canonical" href="'+u+'">',h,count=1)
               h=re.sub(r'<meta property="og:url" content="[^"]*">','<meta property="og:url" content="'+u+'">',h,count=1)
@@ -52,15 +52,15 @@ jobs:
                   if b.rfind('<!--')<=b.rfind('-->'):
                       t=p.get('시각') or ''
                       d=(p.get('날짜') or '')+('T'+t+':00+09:00' if re.match(r'^\d\d:\d\d$',t) else '')
-                      ld={'@context':'https://schema.org','@type':'NewsArticle','headline':(p.get('제목') or '')[:110],'datePublished':d,'dateModified':d,'author':{'@type':'Person','name':re.sub(r'\s*기자$','',p.get('바이라인') or '김갑봉 기자'),'url':'https://news.weminai.com/'},'publisher':{'@type':'Organization','name':'AI경제저널','url':'https://news.weminai.com/'},'mainEntityOfPage':u}
-                      if p.get('대표그림'): ld['image']=['https://news.weminai.com/'+p['대표그림'].lstrip('/')]
+                      ld={'@context':'https://schema.org','@type':'NewsArticle','headline':(p.get('제목') or '')[:110],'datePublished':d,'dateModified':d,'author':{'@type':'Person','name':re.sub(r'\s*기자$','',p.get('바이라인') or '김갑봉 기자'),'url':'https://aiecon.co.kr/'},'publisher':{'@type':'Organization','name':'AI경제저널','url':'https://aiecon.co.kr/'},'mainEntityOfPage':u}
+                      if p.get('대표그림'): ld['image']=['https://aiecon.co.kr/'+p['대표그림'].lstrip('/')]
                       ds=p.get('요약뜻') or p.get('부제')
                       if ds: ld['description']=ds
                       h=h.replace('</head>','<script type="application/ld+json">'+json.dumps(ld,ensure_ascii=False).replace('<','\\u003c')+'</script>\n</head>',1); n2+=1
               if h!=o:
                   open(f,'w',encoding='utf-8').write(h); n1+=1
           x=open('_site/index.html',encoding='utf-8').read()
-          x=x.replace('<link rel="canonical" href="https://news.weminai.com/news/">','<link rel="canonical" href="https://news.weminai.com/">')
+          x=x.replace('<link rel="canonical" href="https://news.weminai.com/news/">','<link rel="canonical" href="https://aiecon.co.kr/">')
           open('_site/index.html','w',encoding='utf-8').write(x)
           print('canonical',n1,'ld',n2)
           PY
@@ -69,7 +69,7 @@ jobs:
         run: |
           python3 - <<'PYEOF'
           import json, html, datetime
-          B = "https://news.weminai.com/"
+          B = "https://aiecon.co.kr/"
           KST = datetime.timezone(datetime.timedelta(hours=9))
           now = datetime.datetime.now(KST)
           d = json.load(open("_site/data/posts.json", encoding="utf-8"))
@@ -101,9 +101,32 @@ jobs:
               o.write("</urlset>\n")
           r = open("_site/robots.txt", encoding="utf-8").read()
           if "news-sitemap.xml" not in r:
-              open("_site/robots.txt", "a", encoding="utf-8").write("Sitemap: https://news.weminai.com/news-sitemap.xml\n")
+              open("_site/robots.txt", "a", encoding="utf-8").write("Sitemap: https://aiecon.co.kr/news-sitemap.xml\n")
           print("sitemap", len(urls), "news", len(news))
           PYEOF
+      # 2026-12-13 소장님 승인: 새 주소 aiecon.co.kr. 대표 주소(canonical·og:url)와 사이트맵·robots 만 새 주소로. 눈에 보이는 주소 글자는 인천시 변경등록 뒤에 바꾼다(그때까지 news.weminai.com 그대로, 누르면 news-redirect 저장소가 새 주소로 넘김)
+      - name: switch canonical to aiecon.co.kr
+        run: |
+          python3 - <<'PY'
+          import glob, re
+          n = 0
+          def fix(m):
+              return m.group(0).replace('https://news.weminai.com/news/', 'https://aiecon.co.kr/news/').replace('https://news.weminai.com', 'https://aiecon.co.kr')
+          for f in glob.glob('_site/**/*.html', recursive=True):
+              h = open(f, encoding='utf-8').read(); o = h
+              h = re.sub(r'<link[^>]*rel="canonical"[^>]*>', fix, h)
+              h = re.sub(r'<meta[^>]*property="og:url"[^>]*>', fix, h)
+              h = re.sub(r'<script type="application/ld\+json">.*?</script>', fix, h, flags=re.S)
+              if h != o:
+                  open(f, 'w', encoding='utf-8').write(h); n += 1
+          for f in ['_site/robots.txt', '_site/sitemap.xml', '_site/news-sitemap.xml']:
+              try:
+                  s = open(f, encoding='utf-8').read()
+              except FileNotFoundError:
+                  continue
+              open(f, 'w', encoding='utf-8').write(s.replace('https://news.weminai.com', 'https://aiecon.co.kr'))
+          print('switched', n)
+          PY
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
